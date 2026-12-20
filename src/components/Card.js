@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, memo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   closeTime,
@@ -9,12 +9,15 @@ import {
   updateTimer,
 } from "../redux/tasks/tasksActions";
 
-const Card = ({ id, name, history }) => {
+const Card = ({ id, name, history, timer: taskTimer, running: taskRunning }) => {
   const dispatch = useDispatch();
-  const tasks = useSelector((state) => state.tasks.tasks);
-
-  const taskTimer = tasks.find((item) => item.id === id).timer;
-  const taskRunning = tasks.find((item) => item.id === id).running;
+  // taskTimer/taskRunning now come straight from this card's own props
+  // (Container already has them on `item`). The previous version re-subscribed
+  // to the *entire* tasks array here and ran `tasks.find(...)` twice on every
+  // render. With N running cards dispatching incrementTimer every second, that
+  // was an O(N) re-render fan-out x O(N) linear scan = O(N^2) work per tick.
+  // Reading the values straight off props is O(1) and this card only
+  // re-renders when its own item changes.
 
   // ON WINDOW CLOSE
   useEffect(() => {
@@ -40,7 +43,6 @@ const Card = ({ id, name, history }) => {
                 new Date(history[history.length - 1].close).getTime()) /
                 1000
             );
-            console.log("BACKGROUND TIME: ", backgroundTime);
             dispatch(updateTimer(id, backgroundTime));
           }
         }
@@ -124,7 +126,6 @@ const Card = ({ id, name, history }) => {
             .slice()
             .reverse()
             .map((item, index) => {
-              console.log(item);
               const options = {
                 year: "numeric",
                 month: "2-digit",
@@ -164,4 +165,4 @@ const Card = ({ id, name, history }) => {
   );
 };
 
-export default Card;
+export default memo(Card);
